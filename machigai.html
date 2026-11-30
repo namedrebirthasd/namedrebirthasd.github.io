@@ -128,7 +128,12 @@
    絵は絵文字の配置で自動生成（問題は無限）。
    v2.0（2026-11-22）：3まい＝1セットで「おわり」画面を付けた
    （延々と続いて飽きる、という本人の報告を受けて）。
-   テーマ6種、違いは4種（いれかえ／きえる／うごく／おおきい）。
+   テーマ6種、違いは4種（かわる／おおきい／ちいさい／かたむく）。
+   v2.1（2026-11-30）：「きえる（消えるだけ）」の違いを廃止。各画像に
+   ランダムな大きさ（左右で同じ）も追加。
+   v2.2（2026-11-30）：「うごく」も廃止。本人の指摘：位置が変わると、元の位置
+   同士の比較では「消えた」ように見え、認知症には消えるのと同じく厳しい。
+   不変条件は「左にある場所には、右でも必ず何かがある」こと。全8か所に絵を置く。
    ============================================================ */
 const THEMES = [
   { name:"にわ", bg:"linear-gradient(#aee3ff 0%, #d8f3ff 40%, #9ed98a 41%, #6fb85c 100%)",
@@ -232,20 +237,22 @@ function sparks(x, y, n){
 }
 function newRound(){
   const theme = THEMES[Math.floor(Math.random()*THEMES.length)];
-  const slotIdx = shuffle(SLOTS.map((_, i) => i)).slice(0, 7);
-  const freeSlot = SLOTS.map((_, i) => i).find(i => !slotIdx.includes(i)); /* 8か所のうち空いた1か所（うごく用） */
-  const emos = shuffle(theme.pool).slice(0, 7);
-  const left = slotIdx.map((s, i) => ({ slot: s, emo: emos[i] }));
+  const slotIdx = shuffle(SLOTS.map((_, i) => i)); /* 全8か所すべてに絵を置く（空きを作らない） */
+  const emos = shuffle(theme.pool).slice(0, 8);
+  const left = slotIdx.map((s, i) => ({ slot: s, emo: emos[i], size: Math.round(rand(0.85, 1.2) * 100) / 100 }));
   const diffSlots = shuffle(slotIdx).slice(0, DIFF_COUNT);
   const usedEmos = new Set(emos);
   const spare = theme.pool.filter(e => !usedEmos.has(e));
-  /* 違いの種類は1まいごとに3種をランダムに（いれかえ／きえる／うごく／おおきい） */
-  const kinds = shuffle(["swap", "remove", "move", "big"]).slice(0, DIFF_COUNT);
+  /* 違いの種類は1まいごとに3種をランダムに（かわる／おおきい／ちいさい／かたむく）
+     「きえる」「うごく」は本人の指示で廃止：その場所から物が無くなる変化は作らない */
+  const kinds = shuffle(["swap", "big", "small", "tilt"]).slice(0, DIFF_COUNT);
   const diffs = diffSlots.map((s, i) => {
     const kind = kinds[i];
-    return { slot: s, kind, to: kind === "swap" ? spare[i % spare.length] : null };
+    return { slot: s, kind,
+      to: kind === "swap" ? spare[i % spare.length] : null,
+      tilt: kind === "tilt" ? (Math.random() < 0.5 ? -1 : 1) * Math.round(rand(26, 40)) : 0 };
   });
-  round = { theme, left, diffs, found: new Set(), freeSlot };
+  round = { theme, left, diffs, found: new Set() };
   foundNum.textContent = "0";
   roundNum.textContent = String(roundInSet);
   render();
@@ -259,20 +266,12 @@ function render(){
     for(const item of round.left){
       const d = round.diffs.find(dd => dd.slot === item.slot);
       if(isRight && d){
-        if(d.kind === "remove") continue;
-        if(d.kind === "move") continue; /* 右では元の場所から消え、空きスロットに移る */
-        if(d.kind === "big"){ placeObj(panel, item.slot, item.emo, true); continue; }
-        placeObj(panel, item.slot, d.to);
+        if(d.kind === "big"){ placeObj(panel, item.slot, item.emo, item.size * 1.5, 0); continue; }
+        if(d.kind === "small"){ placeObj(panel, item.slot, item.emo, item.size * 0.58, 0); continue; }
+        if(d.kind === "tilt"){ placeObj(panel, item.slot, item.emo, item.size, d.tilt); continue; }
+        placeObj(panel, item.slot, d.to, item.size, 0);
       } else {
-        placeObj(panel, item.slot, item.emo);
-      }
-    }
-    /* うごく：右のパネルでは空きスロットに同じ絵を置く */
-    if(isRight){
-      for(const d of round.diffs){
-        if(d.kind !== "move") continue;
-        const item = round.left.find(it => it.slot === d.slot);
-        if(item) placeObj(panel, round.freeSlot, item.emo);
+        placeObj(panel, item.slot, item.emo, item.size, 0);
       }
     }
     for(const d of round.diffs){
@@ -281,23 +280,18 @@ function render(){
         const r = document.createElement("div");
         r.className = "ring"; r.style.left = s.x + "%"; r.style.top = s.y + "%";
         panel.appendChild(r);
-        /* うごくは右のパネルでは移り先にも丸を付ける */
-        if(isRight && d.kind === "move"){
-          const fs = SLOTS[round.freeSlot];
-          const r2 = document.createElement("div");
-          r2.className = "ring"; r2.style.left = fs.x + "%"; r2.style.top = fs.y + "%";
-          panel.appendChild(r2);
-        }
       }
     }
   }
 }
-function placeObj(panel, slot, emo, big){
+function baseObjPx(){ return Math.min(76, Math.max(44, window.innerWidth * 0.075)); }
+function placeObj(panel, slot, emo, scale, tiltDeg){
   const s = SLOTS[slot];
   const el = document.createElement("div");
   el.className = "obj"; el.textContent = emo;
   el.style.left = s.x + "%"; el.style.top = s.y + "%";
-  if(big) el.style.fontSize = "clamp(64px,11vw,110px)"; /* おおきい：右だけ1.4倍くらい */
+  el.style.fontSize = (baseObjPx() * (scale || 1)) + "px";
+  if(tiltDeg) el.style.transform = "translate(-50%,-50%) rotate(" + tiltDeg + "deg)";
   panel.appendChild(el);
 }
 function judgeTap(panel, clientX, clientY){
@@ -317,12 +311,7 @@ function judgeTap(panel, clientX, clientY){
   rip.className = "tapRip"; rip.style.left = px + "%"; rip.style.top = py + "%";
   panel.appendChild(rip); setTimeout(()=> rip.remove(), 550);
   if(bestD > 15) { seSoft(); return; }
-  /* うごく：移り先（空きスロット）をタップした場合も、その違いとして扱う */
-  let diff = round.diffs.find(d => d.slot === best);
-  if(!diff && best === round.freeSlot){
-    diff = round.diffs.find(d => d.kind === "move" && !round.found.has(d.slot));
-    if(diff) best = diff.slot;
-  }
+  const diff = round.diffs.find(d => d.slot === best);
   if(diff && !round.found.has(best)){
     round.found.add(best);
     foundNum.textContent = String(round.found.size);
@@ -398,7 +387,7 @@ window.__machigai = {
   get endShown(){ return endScreen.classList.contains("show"); },
   diffSlots(){ return round ? round.diffs.map(d => d.slot) : []; },
   diffKinds(){ return round ? round.diffs.map(d => d.kind) : []; },
-  freeSlot(){ return round ? round.freeSlot : -1; },
+  freeSlot(){ return -1; },
   slotPos(i){ return SLOTS[i]; },
   tapSlot(i, right){
     const panel = right ? panelR : panelL;

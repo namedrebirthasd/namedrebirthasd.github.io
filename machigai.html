@@ -131,6 +131,9 @@
    テーマ6種、違いは4種（かわる／おおきい／ちいさい／かたむく）。
    v2.1（2026-11-30）：「きえる（消えるだけ）」の違いを廃止。各画像に
    ランダムな大きさ（左右で同じ）も追加。
+   v2.4（2026-11-30）：「かわる」の違いが、たまに おっさん に変わる。本人の
+   発案「おっさんがたまに紛れ込んでたら面白くないか？ なんだこのおっさん！？」。
+   かわる違いの約35%がおっさん（👴／🧔／👨‍🦲）になり、見つけると専用の台詞が出る。
    v2.3（2026-11-30）：違いの組み合わせを完全ランダムに。本人の指摘：毎回
    「小さい・傾く・違う絵」が1つずつのワンパターンになっていた（重複なし抽選が原因）。
    3つの違いを1つずつ独立に引くので、違う絵×3や小さい×3も起こる。
@@ -249,11 +252,16 @@ function newRound(){
   /* 違いの種類は3つとも独立にランダム（重複あり：違う絵×3、小さい×3 等も起こる）
      「きえる」「うごく」は本人の指示で廃止：その場所から物が無くなる変化は作らない */
   const KIND_POOL = ["swap", "big", "small", "tilt"];
+  const OSSAN = ["👴", "🧔", "👨‍🦲"]; /* たまに紛れ込むおっさん達 */
   let swapN = 0;
   const diffs = diffSlots.map((s) => {
     const kind = KIND_POOL[Math.floor(Math.random() * KIND_POOL.length)];
-    return { slot: s, kind,
-      to: kind === "swap" ? spare[(swapN++) % spare.length] : null,
+    let to = null, ossan = false;
+    if(kind === "swap"){
+      if(Math.random() < 0.35){ ossan = true; to = OSSAN[Math.floor(Math.random() * OSSAN.length)]; }
+      else to = spare[(swapN++) % spare.length];
+    }
+    return { slot: s, kind, to, ossan,
       tilt: kind === "tilt" ? (Math.random() < 0.5 ? -1 : 1) * Math.round(rand(26, 40)) : 0 };
   });
   round = { theme, left, diffs, found: new Set() };
@@ -346,6 +354,8 @@ function judgeTap(panel, clientX, clientY){
           newRound();
         }
       }, 3400);
+    } else if(diff.ossan){
+      say("おっさん はっけん！ 😆 あと " + (DIFF_COUNT - round.found.size) + " つ", 2800);
     } else {
       say("みつけた！ ⭐ あと " + (DIFF_COUNT - round.found.size) + " つ", 2600);
     }

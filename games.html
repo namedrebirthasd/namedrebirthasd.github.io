@@ -15,9 +15,9 @@
   h1{
     font-size:clamp(28px, 5vw, 44px); color:#7a4a12; text-align:center; line-height:1.4; margin-top:0;
   }
-  /* 2カラム×4行で画面の高さにぴったり収める（スクロールさせない・7ボタン対応） */
-  .games{ display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(0, 1fr); gap:12px;
-    margin-top:10px; width:min(94vw, 880px); flex:1; min-height:0; }
+  /* 3カラム×3行で画面の高さにぴったり収める（スクロールさせない・9ボタン対応） */
+  .games{ display:grid; grid-template-columns:1fr 1fr 1fr; grid-auto-rows:minmax(0, 1fr); gap:12px;
+    margin-top:10px; width:min(96vw, 980px); flex:1; min-height:0; }
   a.gamebtn{
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
     text-decoration:none; text-align:center; min-height:0; overflow:hidden;
@@ -83,6 +83,10 @@
   <a class="gamebtn" href="tako.html">
     <span class="emo">🐙</span>
     <span class="tx"><span class="t">たこなぐり</span><span class="d" style="display:block;">タコを 30ひき たたいて ストレス ばくはつ！</span></span>
+  </a>
+  <a class="gamebtn" href="esa.html">
+    <span class="emo">🍎</span>
+    <span class="tx"><span class="t">ごはんあげゲーム</span><span class="d" style="display:block;">たべたいものを あげよう！</span></span>
   </a>
 </div>
 <a class="backbtn" href="index.html">🕐 とけいに もどる</a>

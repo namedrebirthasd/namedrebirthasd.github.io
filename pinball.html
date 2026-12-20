@@ -36,6 +36,20 @@
   #result .praise{font-size:clamp(24px,4vw,38px);font-weight:bold;color:#fff3d6;margin-bottom:24px}
   #againBtn{font-family:inherit;font-size:clamp(26px,4vw,38px);font-weight:bold;border-radius:999px;padding:16px 56px;
     cursor:pointer;border:5px solid #d99a16;background:#ffd166;color:#5b3a05;box-shadow:0 8px 0 rgba(0,0,0,.4)}
+  #cutin{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;pointer-events:none}
+  #cutin.open{display:flex}
+  #cutinText{font-size:clamp(70px,15vw,170px);font-weight:bold;color:#ffd166;
+    text-shadow:0 0 24px #ff9f1a,0 0 60px #ff6b9d,4px 4px 0 #7a2e0e,-3px -3px 0 #7a2e0e;
+    animation:cutinpop .5s cubic-bezier(.2,1.6,.4,1), cutinflash .28s steps(2) infinite}
+  @keyframes cutinpop{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(-3deg);opacity:1}}
+  @keyframes cutinflash{0%{filter:brightness(1)}100%{filter:brightness(1.65)}}
+  #cutin{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;pointer-events:none}
+  #cutin.open{display:flex}
+  #cutinText{font-size:clamp(70px,15vw,170px);font-weight:bold;color:#ffd166;
+    text-shadow:0 0 24px #ff9f1a,0 0 60px #ff6b9d,4px 4px 0 #7a2e0e,-3px -3px 0 #7a2e0e;
+    animation:cutinpop .5s cubic-bezier(.2,1.6,.4,1), cutinflash .28s steps(2) infinite}
+  @keyframes cutinpop{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(-3deg);opacity:1}}
+  @keyframes cutinflash{0%{filter:brightness(1)}100%{filter:brightness(1.65)}}
   .confetti{position:fixed;top:-20px;width:14px;height:20px;z-index:60;pointer-events:none;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
@@ -55,6 +69,8 @@
   </div>
   <button id="launchBtn">🚀 はっしゃ！</button>
 </div>
+<div id="cutin"><div id="cutinText"></div></div>
+<div id="cutin"><div id="cutinText"></div></div>
 <div id="result">
   <div class="big">🎉 おわり！</div>
   <div class="score2" id="finalScore"></div>
@@ -63,7 +79,7 @@
 </div>
 <script>
 "use strict";
-const BUILD = "pinball v1.0.0";
+const BUILD = "pinball v1.1.0";
 const W = 1120, H = 560;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = s => document.querySelector(s);
@@ -85,7 +101,7 @@ const pockets = [
   {x: 660, y: 462, r: 54, pts: 50, label: "50", color: "#7ef0c1"},
 ];
 const drains = [140, 520, 900].map(x => ({x, y: 522, r: 34, pts: 10, label: "10"}));
-let ball = null, ballsLeft = 5, score = 0, playing = false, trail = [];
+let ball = null, ballsLeft = 5, score = 0, playing = false, trail = [], particles = [], shake = 0, rings = [];
 try { score = 0; } catch(e){}
 function drawBalls(){ $("#balls").textContent = "⚪".repeat(Math.max(0, ballsLeft)) + "・".repeat(5 - Math.max(0, ballsLeft)); }
 function drawScore(){ $("#score").textContent = score + "てん"; }
@@ -130,16 +146,42 @@ function launch(){
   playing = true;
   $("#launchBtn").disabled = true;
   $("#msg").textContent = "いってらっしゃーい！";
-  const power = 880 + Math.random() * 260; /* 必ず上まで届く威力の範囲でランダム */
+  const power = 1180 + Math.random() * 420; /* パチンコ級の発射力、必ず上まで届く */
   ball = {x: 1074, y: H - 46, vx: 0, vy: -power, r: 17};
-  trail = [];
+  trail = []; shake = 14;
+  burst(1074, H - 30, 46, ["#ffd166","#ff9f1a","#ffffff","#7ef0c1"], 420); shake = 14;
+  burst(1074, H - 30, 46, ["#ffd166","#ff9f1a","#ffffff","#7ef0c1"], 420);
   tone(220, 0, .25, .35, "sawtooth"); tone(660, .12, .3, .3, "sawtooth");
 }
 $("#launchBtn").onclick = launch;
 
+function burst(x, y, n, colors, speed){
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = (0.25 + Math.random() * 0.75) * speed;
+    particles.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120,
+      life: 1, decay: .012 + Math.random() * .02, size: 3 + Math.random() * 6,
+      color: colors[i % colors.length]});
+  }
+}
+function burst(x, y, n, colors, speed){
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = (0.25 + Math.random() * 0.75) * speed;
+    particles.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120,
+      life: 1, decay: .012 + Math.random() * .02, size: 3 + Math.random() * 6,
+      color: colors[i % colors.length]});
+  }
+}
 function capture(p, isDrain){
   score += p.pts; drawScore();
   ding(p.pts);
+  if (p.x !== undefined) {
+    burst(p.x, p.y, p.pts >= 300 ? 90 : 55, ["#ffd166","#ff6b9d","#7ef0c1","#ffffff"], 520);
+    rings.push({x: p.x, y: p.y, r: 10, life: 1, color: p.color || "#7db3dd"});
+    shake = Math.max(shake, p.pts >= 300 ? 12 : 7);
+  }
+  $("#cutinText").textContent = p.pts + "てん！";
+  $("#cutin").classList.add("open");
+  setTimeout(() => $("#cutin").classList.remove("open"), 1500);
   $("#msg").textContent = (isDrain ? "はいった！" : "やった！") + " +" + p.pts + "てん";
   ball = null; playing = false;
   setTimeout(() => {
@@ -147,7 +189,7 @@ function capture(p, isDrain){
       $("#launchBtn").disabled = false;
       $("#msg").textContent = "つぎの ボール！ ボタンを おしてね";
     } else finish();
-  }, 900);
+  }, 2000);
 }
 function finish(){
   $("#finalScore").textContent = score + "てん！";
@@ -203,7 +245,7 @@ function step(dt){
       const dot = ball.vx * nx + ball.vy * ny;
       ball.vx = (ball.vx - 2 * dot * nx) * .88 + (Math.random() - .5) * 60;
       ball.vy = (ball.vy - 2 * dot * ny) * .88;
-      p.flash = 1;
+      p.flash = 1; rings.push({x: p.x, y: p.y, r: p.r, life: .8, color: "#ffd166"}); rings.push({x: p.x, y: p.y, r: p.r, life: .8, color: "#ffd166"});
       tone(900 + Math.random() * 500, 0, .12, .18);
     }
   }
@@ -220,6 +262,16 @@ function step(dt){
 }
 function draw(){
   ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (shake > 0.3) {
+    ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    shake *= .88;
+  }
+  ctx.save();
+  if (shake > 0.3) {
+    ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    shake *= .88;
+  }
   /* レーン */
   ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 7; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(LANE_X, H - 18); ctx.lineTo(LANE_X, 128);
@@ -243,12 +295,24 @@ function draw(){
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(p.label, p.x, p.y + 1);
   }
-  /* ピン */
+  /* ピン（鼓動） */
+  const pulse = 1 + Math.sin(performance.now() / 280) * .07;
   for (const p of pegs) {
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7);
-    ctx.fillStyle = p.flash > 0 ? "#ffe9a8" : "#ffd166"; ctx.fill();
+    const rr = p.r * pulse * (p.flash > 0 ? 1 + p.flash * .55 : 1);
+    ctx.beginPath(); ctx.arc(p.x, p.y, rr + 5, 0, 7);
+    ctx.fillStyle = "rgba(255,209,102," + (0.14 + (p.flash > 0 ? p.flash * .3 : 0)) + ")"; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 7);
+    ctx.fillStyle = p.flash > 0 ? "#fff3c4" : "#ffd166"; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = "#b57900"; ctx.stroke();
-    if (p.flash > 0) p.flash -= .06;
+    if (p.flash > 0) p.flash -= .045;
+  }
+  /* 衝撃波リング */
+  rings = rings.filter(r => r.life > 0);
+  for (const r of rings) {
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7);
+    ctx.lineWidth = 5; ctx.strokeStyle = r.color;
+    ctx.globalAlpha = Math.max(0, r.life); ctx.stroke(); ctx.globalAlpha = 1;
+    r.r += 4.2; r.life -= .035;
   }
   /* 待機ボール */
   if (!ball && ballsLeft > 0) {
@@ -263,12 +327,29 @@ function draw(){
       ctx.beginPath(); ctx.arc(t.x, t.y, 4 + i, 0, 7);
       ctx.fillStyle = "rgba(255,255,255," + (i / trail.length * .28) + ")"; ctx.fill();
     });
+    const aura = ctx.createRadialGradient(ball.x, ball.y, ball.r * .4, ball.x, ball.y, ball.r * 2.6);
+    aura.addColorStop(0, "rgba(255,225,140,.85)");
+    aura.addColorStop(.55, "rgba(255,159,26,.38)");
+    aura.addColorStop(1, "rgba(255,107,157,0)");
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r * 2.6, 0, 7);
+    ctx.fillStyle = aura; ctx.fill();
+    if (Math.random() < .75) particles.push({x: ball.x, y: ball.y + 10,
+      vx: (Math.random() - .5) * 70, vy: 60 + Math.random() * 90,
+      life: .8, decay: .03, size: 2 + Math.random() * 4,
+      color: ["#ffd166","#ff9f1a","#ffffff"][Math.floor(Math.random() * 3)]});
     ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7);
     const g = ctx.createRadialGradient(ball.x - 6, ball.y - 6, 3, ball.x, ball.y, ball.r + 2);
     g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#9db4d8");
     ctx.fillStyle = g; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = "#5b7bb0"; ctx.stroke();
   }
+  particles = particles.filter(pt => pt.life > 0);
+  for (const pt of particles) {
+    pt.x += pt.vx / 60; pt.y += pt.vy / 60; pt.vy += 520 / 60; pt.life -= pt.decay;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * Math.max(0, pt.life), 0, 7);
+    ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
 }
 function frame(now){
   acc += Math.min(100, now - last); last = now;

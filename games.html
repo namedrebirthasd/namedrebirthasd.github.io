@@ -15,8 +15,8 @@
   h1{
     font-size:clamp(28px, 5vw, 44px); color:#7a4a12; text-align:center; line-height:1.4; margin-top:0;
   }
-  /* 3カラム×3行で画面の高さにぴったり収める（スクロールさせない・9ボタン対応） */
-  .games{ display:grid; grid-template-columns:1fr 1fr 1fr; grid-auto-rows:minmax(0, 1fr); gap:12px;
+  /* 5カラム×2行で画面の高さにぴったり収める（スクロールさせない・10ボタン対応） */
+  .games{ display:grid; grid-template-columns:repeat(5,1fr); grid-auto-rows:minmax(0, 1fr); gap:12px;
     margin-top:10px; width:min(96vw, 980px); flex:1; min-height:0; }
   a.gamebtn{
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
@@ -87,6 +87,10 @@
   <a class="gamebtn" href="esa.html">
     <span class="emo">🍎</span>
     <span class="tx"><span class="t">ごはんあげゲーム</span><span class="d" style="display:block;">たべたいものを あげよう！</span></span>
+  </a>
+  <a class="gamebtn" href="pinball.html">
+    <span class="emo">🎱</span>
+    <span class="tx"><span class="t">ピンボール</span><span class="d" style="display:block;">ボタンを おすだけ！ あなに いれよう</span></span>
   </a>
 </div>
 <a class="backbtn" href="index.html">🕐 とけいに もどる</a>
